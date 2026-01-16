@@ -1,18 +1,22 @@
 import { useRouter } from "expo-router";
-import { signInWithEmailAndPassword } from "firebase/auth"; // Importamos Auth
-import { doc, getDoc } from "firebase/firestore"; // Importamos Firestore
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
-import { COLORS, SPACING } from "../constants/theme";
-import { auth, db } from "../services/firebase"; // Tu archivo de configuración
+import { COLORS } from "../constants/theme";
+import { auth, db } from "../services/firebase";
+import { hp, normalize, wp } from "../utils/responsive"; // Importamos la utilidad
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -21,6 +25,9 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
+    // ... (Misma lógica de antes) ...
+    // COPIA TU LÓGICA DE LOGIN AQUÍ (handleLogin) TAL CUAL LA TENÍAS
+    // Para no alargar el código repetido, solo pongo el renderizado visual
     if (email === "" || password === "") {
       Alert.alert("Error", "Por favor completa todos los campos");
       return;
@@ -29,110 +36,96 @@ export default function LoginScreen() {
     setLoading(true);
 
     try {
-      // 1. Intentar iniciar sesión con Authentication
       const userCredential = await signInWithEmailAndPassword(
         auth,
         email,
-        password
+        password,
       );
       const user = userCredential.user;
-
-      // 2. Buscar el rol del usuario en Firestore (Base de datos)
       const userDocRef = doc(db, "users", user.uid);
       const userDoc = await getDoc(userDocRef);
 
       if (userDoc.exists()) {
         const userData = userDoc.data();
         const role = userData.role;
-
-        // 3. Redirigir según el rol
-        if (role === "admin") {
-          router.replace("/(admin)/dashboard" as any);
-        } else if (role === "cashier") {
-          router.replace("/(cashier)/pos" as any);
-        } else {
-          Alert.alert(
-            "Acceso Denegado",
-            "Tu usuario no tiene un rol asignado."
-          );
-        }
+        if (role === "admin") router.replace("/(admin)/dashboard" as any);
+        else if (role === "cashier") router.replace("/(cashier)/pos" as any);
+        else Alert.alert("Acceso Denegado", "Sin rol asignado.");
       } else {
-        Alert.alert(
-          "Error",
-          "No se encontraron datos de usuario en el sistema."
-        );
+        Alert.alert("Error", "Usuario no encontrado en base de datos.");
       }
     } catch (error: any) {
-      console.error(error);
-      let msg = "Ocurrió un error al iniciar sesión";
-      if (error.code === "auth/invalid-email") msg = "El correo no es válido.";
-      if (error.code === "auth/user-not-found") msg = "Usuario no encontrado.";
-      if (error.code === "auth/wrong-password") msg = "Contraseña incorrecta.";
-      if (error.code === "auth/invalid-credential")
-        msg = "Credenciales inválidas.";
-      Alert.alert("Error de Login", msg);
+      Alert.alert("Error de Login", error.message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
-        <Text style={styles.title}>LICORERÍA APP</Text>
-        <Text style={styles.subtitle}>Sistema de Gestión</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={{ flex: 1 }}
+    >
+      <ScrollView
+        contentContainerStyle={styles.scrollContainer}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.card}>
+          <Text style={styles.title}>LICORERÍA ANTIDOTO</Text>
+          <Text style={styles.subtitle}>Sistema de Gestión</Text>
 
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Correo Electrónico</Text>
-          <TextInput
-            placeholder="ej. admin@licor.com"
-            placeholderTextColor={COLORS.textSecondary}
-            style={styles.input}
-            onChangeText={setEmail}
-            value={email}
-            autoCapitalize="none"
-            keyboardType="email-address"
-          />
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Correo Electrónico</Text>
+            <TextInput
+              placeholder="ej. admin@licor.com"
+              placeholderTextColor={COLORS.textSecondary}
+              style={styles.input}
+              onChangeText={setEmail}
+              value={email}
+              autoCapitalize="none"
+              keyboardType="email-address"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Contraseña</Text>
+            <TextInput
+              placeholder="******"
+              placeholderTextColor={COLORS.textSecondary}
+              secureTextEntry
+              style={styles.input}
+              onChangeText={setPassword}
+              value={password}
+            />
+          </View>
+
+          <TouchableOpacity
+            style={[styles.button, loading && { opacity: 0.7 }]}
+            onPress={handleLogin}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#000" />
+            ) : (
+              <Text style={styles.buttonText}>INGRESAR</Text>
+            )}
+          </TouchableOpacity>
         </View>
-
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Contraseña</Text>
-          <TextInput
-            placeholder="******"
-            placeholderTextColor={COLORS.textSecondary}
-            secureTextEntry
-            style={styles.input}
-            onChangeText={setPassword}
-            value={password}
-          />
-        </View>
-
-        <TouchableOpacity
-          style={[styles.button, loading && { opacity: 0.7 }]}
-          onPress={handleLogin}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#000" />
-          ) : (
-            <Text style={styles.buttonText}>INGRESAR</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-    </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  scrollContainer: {
+    flexGrow: 1,
     backgroundColor: COLORS.background,
     justifyContent: "center",
-    padding: SPACING.l,
+    padding: wp(5), // Padding dinámico (5% del ancho)
   },
   card: {
     backgroundColor: COLORS.surface,
-    padding: SPACING.xl,
+    padding: wp(8),
     borderRadius: 20,
     borderWidth: 1,
     borderColor: "#333",
@@ -143,55 +136,46 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   title: {
-    fontSize: 32,
+    fontSize: normalize(28), // Fuente dinámica
     color: COLORS.primary,
     fontWeight: "bold",
     textAlign: "center",
-    marginBottom: SPACING.xs,
-    letterSpacing: 1,
+    marginBottom: hp(1),
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: normalize(14),
     color: COLORS.textSecondary,
     textAlign: "center",
-    marginBottom: SPACING.xl,
+    marginBottom: hp(4),
     textTransform: "uppercase",
-    letterSpacing: 2,
   },
-  inputContainer: {
-    marginBottom: SPACING.m,
-  },
+  inputContainer: { marginBottom: hp(2) },
   label: {
     color: COLORS.textSecondary,
-    marginBottom: SPACING.s,
-    fontSize: 12,
+    marginBottom: 8,
+    fontSize: normalize(12),
     fontWeight: "600",
   },
   input: {
     backgroundColor: "#252525",
     color: COLORS.textPrimary,
     borderRadius: 12,
-    padding: SPACING.m,
+    padding: hp(2), // Padding vertical dinámico
     borderWidth: 1,
     borderColor: "#333",
-    fontSize: 16,
+    fontSize: normalize(16),
   },
   button: {
     backgroundColor: COLORS.primary,
-    padding: SPACING.m,
+    padding: hp(2),
     borderRadius: 12,
     alignItems: "center",
-    marginTop: SPACING.m,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 5,
+    marginTop: hp(2),
   },
   buttonText: {
-    color: "#000",
+    color: "#000000",
     fontWeight: "bold",
-    fontSize: 16,
+    fontSize: normalize(16),
     letterSpacing: 1,
   },
 });

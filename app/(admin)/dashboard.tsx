@@ -2,7 +2,14 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { signOut } from "firebase/auth";
 import React from "react";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { COLORS, SPACING } from "../../constants/theme";
 import { auth } from "../../services/firebase";
 
@@ -37,10 +44,13 @@ export default function AdminDashboard() {
   );
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ paddingBottom: 40 }}
+    >
       <View style={styles.header}>
         <View>
-          <Text style={styles.greeting}>Hola, Admin</Text>
+          <Text style={styles.greeting}>Bienvenido Administrador</Text>
           <Text style={styles.subtitle}>Panel de Control</Text>
         </View>
         <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
@@ -53,7 +63,16 @@ export default function AdminDashboard() {
       </View>
 
       <View style={styles.grid}>
-        {/* 1. IR AL INVENTARIO */}
+        {/* 1. NUEVO: ESTADÍSTICAS FINANCIERAS */}
+        <MenuCard
+          title="Estadísticas y Métricas"
+          subtitle="Top ventas, ingresos y KPIs"
+          icon="chart-bar"
+          color="#FFD700" // Dorado
+          onPress={() => router.push("/(admin)/analytics" as any)}
+        />
+
+        {/* 2. INVENTARIO */}
         <MenuCard
           title="Gestión de Inventario"
           subtitle="Crear y editar licores"
@@ -62,30 +81,25 @@ export default function AdminDashboard() {
           onPress={() => router.push("/(admin)/inventory" as any)}
         />
 
-        {/* 2. IR A REPORTES (YA CONECTADO) */}
+        {/* 3. REPORTES (LOG DE VENTAS) */}
         <MenuCard
-          title="Reportes de Ventas"
-          subtitle="Historial y PDF Global"
-          icon="file-chart"
+          title="Historial de Ventas"
+          subtitle="Listado detallado y Recibos"
+          icon="file-document-outline"
           color={COLORS.secondary}
           onPress={() => router.push("/(admin)/sales" as any)}
         />
 
-        {/* 3. CAJEROS (Próximamente o podrías usarlo para crear usuarios) */}
+        {/* 4. CAJEROS */}
         <MenuCard
           title="Gestión de Cajeros"
-          subtitle="Control de usuarios"
+          subtitle="Crear cuentas y accesos"
           icon="account-group"
           color={COLORS.accent}
-          onPress={() =>
-            Alert.alert(
-              "Info",
-              "Para crear cajeros, por ahora usa la consola de Firebase o implementa un formulario de registro."
-            )
-          }
+          onPress={() => router.push("/(admin)/users" as any)}
         />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -94,13 +108,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
     padding: SPACING.l,
-    paddingTop: 60,
   },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: SPACING.xl,
+    marginTop: 40,
   },
   greeting: { fontSize: 28, color: COLORS.textPrimary, fontWeight: "bold" },
   subtitle: {
